@@ -9,12 +9,13 @@ pub struct HotkeyConfig {
     pub action: String,          // 例如: "switch_audio_device"
     pub parameters: serde_json::Value,
 }
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AudioDeviceConfig {
     pub headphone_device_id: Option<String>,
     pub speaker_device_id: Option<String>,
     pub switch_hotkey: String, // 默认: "Ctrl+Shift+A"
+    pub headphone_icon_path: Option<String>,
+    pub speaker_icon_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -34,12 +35,14 @@ impl Default for AppConfig {
             start_with_windows: false,
             show_gui_on_startup: true,
             minimize_to_tray_on_close: true,
-            tray_icon_path: None,
+            tray_icon_path: Some("icons/icon.ico".to_string()),
             tray_tooltip: "GarnetsTool - 系统快捷键工具".to_string(),
             audio: AudioDeviceConfig {
                 headphone_device_id: None,
                 speaker_device_id: None,
                 switch_hotkey: "Ctrl+Shift+A".to_string(),
+                headphone_icon_path: Some("icons/tf1.ico".to_string()),
+                speaker_icon_path: Some("icons/tf2.ico".to_string()),
             },
             hotkeys: vec![],
         }

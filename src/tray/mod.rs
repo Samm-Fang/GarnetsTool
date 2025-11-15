@@ -1,5 +1,6 @@
 use anyhow::Result;
-use tray_item::{TrayItem, IconSource};
+use tray_item::TrayItem;
+use std::path::Path;
 
 pub struct TrayManager {
     tray: TrayItem,
@@ -11,7 +12,8 @@ impl TrayManager {
         _icon_path: Option<&str>,
         _on_left_click: impl Fn() + Send + 'static,
     ) -> Result<Self> {
-        let mut tray = TrayItem::new("GarnetsTool", IconSource::Resource(""))?;
+        // 使用默认图标，避免生命周期问题
+        let mut tray = TrayItem::new("GarnetsTool", tray_item::IconSource::Resource("icons/icon.ico"))?;
         
         // 添加右键菜单
         tray.add_menu_item("设置", || {
@@ -26,7 +28,7 @@ impl TrayManager {
         Ok(Self { tray })
     }
 
-    pub fn set_icon(&mut self, _icon_path: &str) -> Result<()> {
+    pub fn update_icon(&mut self, _icon_path: &str) -> Result<()> {
         // 动态更改托盘图标
         // 注意：tray-item crate 不支持动态更改图标
         // 实际项目中可能需要使用 windows crate 直接实现

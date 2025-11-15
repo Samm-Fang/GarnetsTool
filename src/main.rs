@@ -1,6 +1,7 @@
 mod config;
 mod hotkey;
 mod tray;
+mod gui;
 
 use anyhow::Result;
 use config::AppConfig;
@@ -20,8 +21,8 @@ async fn main() -> Result<()> {
     let config = Arc::new(Mutex::new(AppConfig::load()?));
     let config_guard = config.lock().await;
     
-    // 检查是否显示GUI
-    let show_gui = std::env::args().any(|arg| arg == "--settings") || config_guard.show_gui_on_startup;
+    // 检查是否显示GUI（GUI必须在主线程运行）
+    let show_gui = std::env::args().any(|arg| arg == "--settings");
     
     // 初始化热键管理器
     let (mut hotkey_manager, mut hotkey_receiver) = HotkeyManager::new()?;
@@ -40,13 +41,6 @@ async fn main() -> Result<()> {
     
     drop(config_guard);
     
-    // 初始化系统托盘
-    let tray_config = config.clone();
-    let _tray_handle = tokio::spawn(async move {
-        if let Err(e) = init_tray(tray_config).await {
-            error!("托盘初始化失败: {}", e);
-        }
-    });
     // 处理热键事件
     let _hotkey_handle = tokio::spawn(async move {
         while let Some((action, _state)) = hotkey_receiver.recv().await {
@@ -62,27 +56,45 @@ async fn main() -> Result<()> {
         }
     });
     
-    // 显示设置窗口（如果需要）
+    // 显示设置窗口（在主线程运行）
     if show_gui {
         info!("显示设置窗口");
-        // 这里可以添加GUI显示逻辑
+        let gui_config = config.clone();
+        
+        // GUI必须在主线程运行，所以这里直接调用
+        std::thread::spawn(move || {
+            if let Err(e) = gui::run_settings_gui(gui_config) {
+                error!("GUI运行失败: {}", e);
+            }
+        });
+        
+        // GUI关闭后退出程序
+        return Ok(());
     }
     
-    // 保持主程序运行
-    loop {
-        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-    }
+    // 否则在后台运行托盘
+    info!("在后台运行托盘");
+    let tray_config = config.clone();
+    
+    // 托盘可以在主线程运行
+    init_tray(tray_config).await?;
+    
+    Ok(())
 }
 
 async fn init_tray(config: Arc<Mutex<AppConfig>>) -> Result<()> {
     let config_guard = config.lock().await;
     let tooltip = config_guard.tray_tooltip.clone();
+    let tray_icon_path = config_guard.tray_icon_path.clone();
+    let _headphone_icon_path = config_guard.audio.headphone_icon_path.clone();
+    let _speaker_icon_path = config_guard.audio.speaker_icon_path.clone();
     drop(config_guard);
     
     // 创建托盘
+    let icon_path = tray_icon_path.unwrap_or_else(|| "icons/icon.ico".to_string());
     let _tray = tray::TrayManager::new(
         &tooltip,
-        None,
+        Some(&icon_path),
         move || {
             info!("托盘图标被点击");
             // 这里可以添加点击托盘图标时的逻辑
