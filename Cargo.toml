@@ -46,6 +46,9 @@ thiserror = "1.0"
 dirs = "5.0"
 tokio = { version = "1.40", features = ["sync", "rt", "macros", "rt-multi-thread", "time"] }
 
+# 文件对话框
+rfd = "0.14"
+
 [profile.release]
 opt-level = "z"  # 优化大小
 lto = true       # 链接时优化

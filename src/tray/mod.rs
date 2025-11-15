@@ -8,35 +8,50 @@ pub struct TrayManager {
 
 impl TrayManager {
     pub fn new(
-        _tooltip: &str,
-        _icon_path: Option<&str>,
-        _on_left_click: impl Fn() + Send + 'static,
+        tooltip: &str,
+        icon_path: Option<&str>,
+        on_left_click: impl Fn() + Send + 'static,
     ) -> Result<Self> {
-        // 使用默认图标，避免生命周期问题
-        let mut tray = TrayItem::new("GarnetsTool", tray_item::IconSource::Resource("icons/icon.ico"))?;
+        // 使用默认图标，避免资源加载问题
+        let icon_source = tray_item::IconSource::Resource("");
+
+        let mut tray = TrayItem::new(tooltip, icon_source)?;
         
         // 添加右键菜单
         tray.add_menu_item("设置", || {
             // 打开设置窗口
-            // 实际项目中需要实现打开设置窗口的逻辑
+            std::process::Command::new(std::env::current_exe().unwrap())
+                .arg("--settings")
+                .spawn()
+                .ok();
         })?;
         
         tray.add_menu_item("退出", || {
             std::process::exit(0);
         })?;
         
+        // tray-item crate 不支持设置左键点击回调
+        // 这里记录日志，实际项目中需要使用其他托盘库
+        log::warn!("tray-item crate 不支持设置左键点击回调");
+        
         Ok(Self { tray })
     }
 
-    pub fn update_icon(&mut self, _icon_path: &str) -> Result<()> {
-        // 动态更改托盘图标
-        // 注意：tray-item crate 不支持动态更改图标
-        // 实际项目中可能需要使用 windows crate 直接实现
+    pub fn update_icon(&mut self, icon_path: &str) -> Result<()> {
+        // tray-item crate 不支持动态更新图标
+        // 这里记录日志，实际项目中需要使用其他托盘库
+        if Path::new(icon_path).exists() {
+            log::warn!("tray-item crate 不支持动态更新托盘图标: {}", icon_path);
+        } else {
+            log::warn!("图标文件不存在: {}", icon_path);
+        }
         Ok(())
     }
 
-    pub fn set_tooltip(&mut self, _tooltip: &str) -> Result<()> {
-        // 注意：tray-item crate 不支持动态更改提示文本
+    pub fn set_tooltip(&mut self, tooltip: &str) -> Result<()> {
+        // tray-item crate 不支持动态更新提示文本
+        // 这里记录日志，实际项目中需要使用其他托盘库
+        log::warn!("tray-item crate 不支持动态更新托盘提示: {}", tooltip);
         Ok(())
     }
 }

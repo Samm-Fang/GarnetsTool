@@ -1,7 +1,7 @@
 use anyhow::Result;
 use windows::Win32::System::Registry::{
     RegCloseKey, RegCreateKeyW, RegDeleteKeyValueW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
-    KEY_ALL_ACCESS, REG_SZ,
+    REG_SZ,
 };
 use windows::core::HSTRING;
 
@@ -28,15 +28,20 @@ impl AutostartManager {
                 .chain(std::iter::once(0).chain(std::iter::once(0))) // 添加空终止符
                 .collect();
             
-            RegSetValueExW(
+            let result = RegSetValueExW(
                 hkey,
                 &app_name_hstring,
                 0,
                 REG_SZ,
                 Some(&app_path_bytes),
-            )?;
-
+            );
+            
             RegCloseKey(hkey).ok();
+            
+            if result.is_err() {
+                return Err(anyhow::anyhow!("注册表写入失败"));
+            }
+            
             Ok(())
         }
     }
@@ -47,11 +52,15 @@ impl AutostartManager {
             let app_name_hstring = HSTRING::from(app_name);
 
             let mut hkey: HKEY = Default::default();
-            RegCreateKeyW(
+            let result = RegCreateKeyW(
                 HKEY_CURRENT_USER,
                 &key_path,
                 &mut hkey,
-            )?;
+            );
+            
+            if result.is_err() {
+                return Err(anyhow::anyhow!("无法打开注册表项"));
+            }
 
             RegDeleteKeyValueW(hkey, None, &app_name_hstring).ok();
 
@@ -66,16 +75,20 @@ impl AutostartManager {
             let app_name_hstring = HSTRING::from(app_name);
 
             let mut hkey: HKEY = Default::default();
-            RegCreateKeyW(
+            let result = RegCreateKeyW(
                 HKEY_CURRENT_USER,
                 &key_path,
                 &mut hkey,
-            )?;
+            );
+            
+            if result.is_err() {
+                return Ok(false);
+            }
 
             let mut buffer = vec![0u16; 1024];
             let mut buffer_size = (buffer.len() * 2) as u32;
 
-            let result = windows::Win32::System::Registry::RegQueryValueExW(
+            let query_result = windows::Win32::System::Registry::RegQueryValueExW(
                 hkey,
                 &app_name_hstring,
                 None,
@@ -86,7 +99,7 @@ impl AutostartManager {
 
             RegCloseKey(hkey).ok();
 
-            Ok(result.is_ok())
+            Ok(query_result.is_ok())
         }
     }
 
